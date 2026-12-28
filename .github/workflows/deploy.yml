@@ -1,0 +1,73 @@
+name: Deploy Template
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+      app_version:
+        required: true
+        type: string
+      image_tag:
+        required: true
+        type: string
+    secrets:
+      SSH_PRIVATE_KEY:
+        required: false
+      DEPLOY_HOST:
+        required: false
+      DEPLOY_USER:
+        required: false
+      REDIS_HOST:
+        required: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ secrets.DEPLOY_HOST != '' && format('http://{0}:8888', secrets.DEPLOY_HOST) || '' }}
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      REDIS_HOST: ${{ secrets.REDIS_HOST }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+    steps:
+      - name: Stub Deploy (no VM configured)
+        if: env.DEPLOY_HOST == ''
+        run: |
+          echo "### 🚀 [STUB] Деплой \`${{ inputs.app_version }}\` в контур \`${{ inputs.environment }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "Образ: \`${{ inputs.image_tag }}\`"
+      - name: Download build artifact
+        if: env.DEPLOY_HOST != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: app-image-${{ inputs.image_tag }}
+          path: artifacts
+
+      - name: Setup SSH
+        if: env.DEPLOY_HOST != ''
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy over SSH
+        if: env.DEPLOY_HOST != ''
+        run: |
+          IMAGE_TAR="artifacts/python3-app-${{ inputs.image_tag }}.tar.gz"
+          scp "$IMAGE_TAR" "${DEPLOY_USER}@${DEPLOY_HOST}:/tmp/"
+          ssh "${DEPLOY_USER}@${DEPLOY_HOST}" "
+            docker load < /tmp/python3-app-${{ inputs.image_tag }}.tar.gz &&
+            docker stop python3-app || true &&
+            docker rm python3-app || true &&
+            docker run -d --name python3-app --restart always \
+              -e REDIS_HOST=${REDIS_HOST:-localhost} \
+              -e REDIS_PORT=6379 \
+              -e PORT=8888 \
+              -p 8888:8888 \
+              python3-app:${{ inputs.image_tag }}
+          "
+          echo "### ✅ Реальный деплой \`${{ inputs.app_version }}\` в \`${{ inputs.environment }}\` выполнен" >> $GITHUB_STEP_SUMMARY
