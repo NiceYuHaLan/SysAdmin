@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment }}
-      url: ${{ secrets.DEPLOY_HOST != '' && format('http://{0}:8888', secrets.DEPLOY_HOST) || '' }}
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
