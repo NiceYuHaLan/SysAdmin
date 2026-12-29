@@ -43,6 +43,7 @@ jobs:
           name: app-image-${{ env.IMAGE_TAG }}
           path: artifacts/${{ env.APP_NAME }}-${{ env.IMAGE_TAG }}.tar.gz
           retention-days: 7
+
   test:
     needs: build
     runs-on: ubuntu-latest
@@ -95,6 +96,7 @@ jobs:
 
           docker logs test-app
           docker stop test-app
+
   deploy-dev:
     needs: test
     if: github.ref == 'refs/heads/develop'
@@ -124,6 +126,7 @@ jobs:
       app_version: ${{ github.ref_name }}
       image_tag: ${{ github.sha }}
     secrets: inherit
+
   notify:
     if: always()
     needs: [build, test, deploy-dev, deploy-test, deploy-prod]
@@ -136,7 +139,7 @@ jobs:
         with:
           bot_token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           chat_id: ${{ secrets.TELEGRAM_CHAT_ID }}
-          status: ${{ (needs.build.result == 'success' && needs.test.result == 'success') && '✅ SUCCESS' || '❌ FAILED' }}
+          status: ${{ (needs.build.result == 'success' && needs.test.result == 'success' && needs.deploy-dev.result != 'failure' && needs.deploy-test.result != 'failure' && needs.deploy-prod.result != 'failure') && '✅ SUCCESS' || '❌ FAILED' }}
           version: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('{0}-{1}', github.ref_name, github.sha) }}
-          environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || github.ref_name }}
-          deploy_status: ${{ needs.deploy-prod.result || needs.deploy-test.result || needs.deploy-dev.result || 'skipped' }}
+          environment: ${{ startsWith(github.ref, 'refs/tags/v') && 'prod' || (github.ref == 'refs/heads/develop' && 'dev' || 'test') }}
+          deploy_status: ${{ needs.deploy-prod.result != 'skipped' && needs.deploy-prod.result || (needs.deploy-test.result != 'skipped' && needs.deploy-test.result || (needs.deploy-dev.result != 'skipped' && needs.deploy-dev.result || 'skipped')) }}
