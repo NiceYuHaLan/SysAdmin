@@ -11,7 +11,10 @@ from tornado.testing import AsyncHTTPTestCase
 
 AsyncHTTPTestCase.__test__ = False
 
+
 class TestHospitalApp(AsyncHTTPTestCase):
+    __test__ = True
+
     def runTest(self):
         pass
 
