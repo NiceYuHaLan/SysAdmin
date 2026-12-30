@@ -11,6 +11,9 @@ from tornado.testing import AsyncHTTPTestCase
 
 
 class TestHospitalApp(AsyncHTTPTestCase):
+    def runTest(self):
+        pass
+
     def setUp(self):
         super().setUp()
         main.init_db()
