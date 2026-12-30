@@ -6,7 +6,7 @@ import redis
 import tornado.ioloop
 import tornado.web
 
-# from tornado.options import parse_command_line
+from tornado.options import parse_command_line
 
 PORT = 8888
 r = redis.StrictRedis(host=os.environ.get("REDIS_HOST", "localhost"), 
@@ -308,6 +308,6 @@ if __name__ == "__main__":
     init_db()
     app = make_app()
     app.listen(PORT)
-    tornado.options.parse_command_line()
+    parse_command_line()
     logging.info("Listening on " + str(PORT))
     tornado.ioloop.IOLoop.current().start()
