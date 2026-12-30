@@ -308,6 +308,6 @@ if __name__ == "__main__":
     init_db()
     app = make_app()
     app.listen(PORT)
-    tornado.options.parse_command_line()
+    parse_command_line()
     logging.info("Listening on " + str(PORT))
     tornado.ioloop.IOLoop.current().start()

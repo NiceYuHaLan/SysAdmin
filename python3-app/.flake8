@@ -1,0 +1,6 @@
+[flake8]
+max-line-length = 127
+exclude = .git,__pycache__,templates,static
+extend-ignore = E221,W293,E302,E303,E305,E501,E128,W291,W292
+per-file-ignores =
+    python3-app/test_main.py:E402
