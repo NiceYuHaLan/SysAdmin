@@ -55,7 +55,7 @@ jobs:
 
       - name: Run flake8 (push / schedule)
         if: github.event_name != 'pull_request'
-        run: flake8 ${{ env.APP_DIR }}
+        run: flake8 python3-app --config python3-app/.flake8
 
       - name: Run flake8 with reviewdog (PR / Merge Request)
         if: github.event_name == 'pull_request'

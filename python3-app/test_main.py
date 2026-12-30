@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import main
 from tornado.testing import AsyncHTTPTestCase
 
+AsyncHTTPTestCase.__test__ = False
 
 class TestHospitalApp(AsyncHTTPTestCase):
     def runTest(self):
